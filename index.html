@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Hồ Cá Vui Nhộn - Hoàn Chỉnh</title>
+
+<style>
+/* ===== RESET ===== */
+* { box-sizing: border-box; }
+
+/* ===== BODY ===== */
+body {
+    margin: 0;
+    overflow: hidden;
+    font-family: Arial, sans-serif;
+}
+
+/* ===== HỒ CÁ FULL MÀN HÌNH ===== */
+#pond {
+    width: 100vw;
+    height: 100vh;
+    position: relative;
+    background: linear-gradient(to bottom, #4dd0e1 0%, #00796b 100%);
+    overflow: hidden;
+}
+
+/* ===== TIÊU ĐỀ ===== */
+h1 {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: #fff;
+    text-shadow: 2px 2px 6px #000;
+    z-index: 10;
+}
+
+/* ===== NÚT ===== */
+.controls {
+    position: absolute;
+    top: 60px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+}
+
+button {
+    padding: 10px 16px;
+    margin: 4px;
+    font-size: 15px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    background: linear-gradient(45deg,#ffd54f,#ffb300);
+    box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+}
+
+button:hover {
+    transform: scale(1.1);
+}
+
+/* ===== SÓNG NƯỚC ===== */
+.wave {
+    position: absolute;
+    width: 200%;
+    height: 100%;
+    background: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.15), transparent 60%);
+    animation: waveMove 15s linear infinite;
+}
+
+@keyframes waveMove {
+    from { transform: translateX(0); }
+    to   { transform: translateX(-50%); }
+}
+
+/* ===== CÁ THẬT (SVG) ===== */
+.fish {
+    position: absolute;
+    width: 80px;
+    animation: swimCurve linear infinite;
+    transform-origin: center;
+    z-index: 5;
+}
+
+/* Cá bơi cong + quay đầu ĐÚNG 1 LẦN */
+@keyframes swimCurve {
+    0% {
+        transform: translateX(-120px) translateY(50px) scaleX(1);
+    }
+    40% {
+        transform: translateX(60vw) translateY(20px) scaleX(1);
+    }
+    50% {
+        transform: translateX(100vw) translateY(60px) scaleX(1);
+    }
+    51% {
+        transform: translateX(100vw) translateY(60px) scaleX(-1);
+    }
+    90% {
+        transform: translateX(0vw) translateY(30px) scaleX(-1);
+    }
+    100% {
+        transform: translateX(-120px) translateY(70px) scaleX(-1);
+    }
+}
+
+/* ===== CÂY THỦY SINH ===== */
+.plant {
+    position: absolute;
+    bottom: 0;
+    width: 40px;
+    background: linear-gradient(to top, #1b5e20, #66bb6a);
+    border-radius: 50% 50% 0 0;
+    animation: sway 4s ease-in-out infinite;
+    z-index: 2;
+}
+
+@keyframes sway {
+    0% { transform: rotate(0deg); }
+    50% { transform: rotate(4deg); }
+    100% { transform: rotate(0deg); }
+}
+
+/* ===== BONG BÓNG ===== */
+.bubble {
+    position: absolute;
+    bottom: -40px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.6);
+    animation: bubbleUp ease-in infinite;
+    z-index: 3;
+}
+
+@keyframes bubbleUp {
+    0% { transform: translateY(0); opacity: 0; }
+    20% { opacity: 1; }
+    100% { transform: translateY(-100vh); opacity: 0; }
+}
+</style>
+</head>
+
+<body>
+
+<div id="pond">
+    <div class="wave"></div>
+
+    <h1>🐠 Hồ Cá Vui Nhộn</h1>
+
+    <div class="controls">
+        <button onclick="addFish()">🐟 Thả cá</button>
+        <button onclick="addBubble()">💦 Bong bóng</button>
+        <button onclick="toggleSound()">🎵 Nhạc nước</button>
+        <button onclick="resetPond()">🔄 Reset</button>
+    </div>
+</div>
+
+<!-- NHẠC NƯỚC – CHẮC CHẮN NGHE -->
+<audio id="waterSound" loop>
+  <source src="https://cdn.pixabay.com/audio/2021/08/04/audio_3846c6d3d4.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+const pond = document.getElementById("pond");
+const sound = document.getElementById("waterSound");
+let soundOn = false;
+
+/* ===== SVG CÁ THẬT ===== */
+const fishSVGs = [
+`<svg viewBox="0 0 120 60">
+<ellipse cx="45" cy="30" rx="35" ry="20" fill="#ff7043"/>
+<polygon points="75,30 115,5 115,55" fill="#ff7043"/>
+<circle cx="35" cy="25" r="4" fill="#000"/>
+</svg>`,
+
+`<svg viewBox="0 0 120 60">
+<ellipse cx="45" cy="30" rx="35" ry="20" fill="#42a5f5"/>
+<polygon points="75,30 115,5 115,55" fill="#42a5f5"/>
+<circle cx="35" cy="25" r="4" fill="#000"/>
+</svg>`,
+
+`<svg viewBox="0 0 120 60">
+<ellipse cx="45" cy="30" rx="35" ry="20" fill="#ffee58"/>
+<polygon points="75,30 115,5 115,55" fill="#ffee58"/>
+<circle cx="35" cy="25" r="4" fill="#000"/>
+</svg>`
+];
+
+/* ===== THẢ CÁ ===== */
+function addFish() {
+    const fish = document.createElement("div");
+    fish.className = "fish";
+    fish.innerHTML = fishSVGs[Math.floor(Math.random()*fishSVGs.length)];
+    fish.style.top = Math.random() * 70 + "vh";
+    fish.style.animationDuration = (10 + Math.random()*6) + "s";
+    fish.style.transform = "scaleX(1)";
+    pond.appendChild(fish);
+}
+
+/* ===== BONG BÓNG ===== */
+function addBubble() {
+    const bubble = document.createElement("div");
+    bubble.className = "bubble";
+    const size = 10 + Math.random()*20;
+    bubble.style.width = bubble.style.height = size + "px";
+    bubble.style.left = Math.random()*100 + "vw";
+    bubble.style.animationDuration = (5 + Math.random()*5) + "s";
+    pond.appendChild(bubble);
+    setTimeout(() => bubble.remove(), 8000);
+}
+
+/* ===== CÂY THỦY SINH ===== */
+for (let i = 0; i < 14; i++) {
+    const plant = document.createElement("div");
+    plant.className = "plant";
+    plant.style.left = (i * 7) + "vw";
+    plant.style.height = (160 + Math.random()*140) + "px";
+    pond.appendChild(plant);
+}
+
+/* ===== NHẠC ===== */
+function toggleSound() {
+    soundOn = !soundOn;
+    soundOn ? sound.play() : sound.pause();
+}
+
+/* ===== RESET ===== */
+function resetPond() {
+    pond.querySelectorAll(".fish, .bubble").forEach(e => e.remove());
+    sound.pause();
+    soundOn = false;
+}
+</script>
+
+</body>
+</html>
